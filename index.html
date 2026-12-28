@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>楽天ランク比較ちゃん</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1c2333; --sub:#667085; --line:#e3e6ee; --bg:#f5f6fa; --card:#fff;
+  --main:#2b3a8c; --main-soft:#eceffb; --win:#1d9e75; --lose:#d64545; --warn-bg:#fff7e0; --warn-line:#f0d58a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.6}
+.mono{font-family:'DM Mono',monospace}
+button{font-family:inherit;font-size:13px;cursor:pointer}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+header h1{font-size:17px;margin:0;font-weight:700;white-space:nowrap}
+.spacer{flex:1}
+.build-date{font-family:'DM Mono',monospace;font-size:12px;color:var(--sub)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:6px 14px;color:var(--sub)}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--main);color:#fff;font-weight:700}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;color:var(--ink)}
+.btn:hover{background:#f0f2f8}
+.btn.primary{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+.btn.primary:hover{background:#22306f}
+.btn.on{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+.btn.small{padding:3px 10px;font-size:12px}
+.sample-bar{background:var(--warn-bg);border-bottom:1px solid var(--warn-line);padding:6px 20px;font-size:12px;color:#6b5210}
+nav.tabs{display:flex;gap:4px;padding:14px 20px 0}
+nav.tabs button{border:1px solid var(--line);border-bottom:0;background:#e9ebf2;color:var(--sub);padding:9px 18px;border-radius:10px 10px 0 0;font-size:14px}
+nav.tabs button.on{background:var(--card);color:var(--ink);font-weight:700}
+nav.tabs .step{font-family:'DM Mono',monospace;font-size:11px;margin-right:6px;opacity:.7}
+main{margin:0 20px 40px;background:var(--card);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:16px 18px;min-height:420px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.row .label{font-size:12px;color:var(--sub);min-width:76px}
+.row .note{margin-left:auto;font-size:12px;color:var(--sub)}
+.tag{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--sub);background:#fafbfe}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--sub);font-weight:500;background:#fafbfe;white-space:nowrap}
+td.num,th.num{text-align:right;font-family:'DM Mono',monospace;white-space:nowrap}
+td.name{max-width:420px}
+#cmpTable td.name{min-width:230px}
+#cmpTable th.hist,#cmpTable td.hist{padding-left:4px;padding-right:6px;font-size:12px}
+.scroll-x{overflow-x:auto}
+.sub{font-size:12px;color:var(--sub)}
+.empty{padding:50px 20px;text-align:center;color:var(--sub)}
+.pill{display:inline-block;font-size:11px;border-radius:20px;padding:1px 9px;font-weight:700}
+.pill.track{background:var(--main-soft);color:var(--main)}
+.pill.self{background:var(--main);color:#fff}
+.pill.win{background:#e4f5ee;color:var(--win)}
+.pill.lose{background:#fdeaea;color:var(--lose)}
+.pill.none{background:#eef0f5;color:var(--sub)}
+.pill.new{background:#fff1d6;color:#9a6200}
+.fetch-note{font-size:12px;color:var(--sub);margin:-4px 0 10px 84px;min-height:18px}
+.fetch-note.err{color:var(--lose);font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+.rank{font-family:'DM Mono',monospace;font-size:18px;font-weight:500}
+.rank small{font-size:11px;color:var(--sub);margin-left:1px}
+.up{color:var(--win)} .down{color:var(--lose)} .flat{color:var(--sub)}
+tr.selfrow td{background:var(--main-soft)}
+.cmp-wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px}
+.cmp-list button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.cmp-list button.on{background:var(--main);border-color:var(--main);color:#fff}
+.cmp-list button.on .sub{color:#d5dbf7}
+.cmp-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.cmp-head h2{font-size:15px;margin:0}
+.summary{display:flex;gap:8px;align-items:center;margin:8px 0 12px;flex-wrap:wrap}
+.overlay{position:fixed;inset:0;background:rgba(20,26,45,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 20px;overflow:auto}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:900px;padding:18px 20px}
+.modal.narrow{max-width:520px}
+.modal h2{font-size:16px;margin:0 0 4px}
+.modal .close{float:right}
+input[type=text],input[type=password]{font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+.field{margin:12px 0}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.field input{width:100%}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+#toast.show{opacity:1}
+@media (max-width:900px){.cmp-wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 楽天ランク比較ちゃん</h1>
+  <div class="seg" id="shopSeg"></div>
+  <div class="spacer"></div>
+  <button class="btn" onclick="openSettings()">⚙ 設定</button>
+  <span class="build-date">v0.01</span>
+</header>
+<div class="sample-bar" id="sampleBar"></div>
+
+<nav class="tabs" id="tabs"></nav>
+<main id="main"></main>
+
+<!-- ライバルを選ぶ -->
+<div class="overlay" id="rivalOverlay" onmousedown="overlayDown(event,'rivalOverlay')">
+  <div class="modal" id="rivalModal"></div>
+</div>
+<!-- 設定 -->
+<div class="overlay" id="settingsOverlay" onmousedown="overlayDown(event,'settingsOverlay')">
+  <div class="modal narrow" id="settingsModal"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ═══════════ 基本 ═══════════ */
+// GitHub Pages は全ツールで localStorage を共有するので、必ずこの接頭辞を通す
+const LS_PREFIX = 'rankcompare_';
+const LS = k => LS_PREFIX + k;
+function lsGet(k, def) { try { const v = localStorage.getItem(LS(k)); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
+function lsSet(k, v) { try { localStorage.setItem(LS(k), JSON.stringify(v)); } catch (e) {} }
+
+const SHOPS = [
+  { id: 'yukaiya', code: 'yukaiya', name: 'ゆかい屋' },
+  { id: 'kai-ry',  code: 'kai-ry',  name: 'カイリー' },
+];
+const OWN_CODES = SHOPS.map(s => s.code);
+
+let shopId = lsGet('shop', 'yukaiya');
+if (!SHOPS.some(s => s.id === shopId)) shopId = 'yukaiya';
+let tab = 'pick';              // pick / track / compare
+let pickFilter = 'all';        // all / tracked / untracked
+let period = lsGet('period', 'realtime');   // realtime / daily
+let cmpCode = null;            // 比較タブで開いている商品
+let rivalFor = null;           // ライバル選択中の商品
+let rivalQuery = '';
+
+let source = null;             // 'api'＝楽天から取得した本物 / 'sample'＝サンプル / null＝まだ無い
+let newCodes = [];             // 直近の取得で新しく見つかった商品
+let pickQuery = '';
+let products = [];             // 自社商品（取得済み）
+let tracked = {};              // { 商品管理番号: { rivals: [ {itemCode, name, shopCode, shopName, byUrl} ] } }
+
+function loadShop() {
+  products = lsGet('products_' + shopId, []);
+  source = lsGet('source_' + shopId, products.length ? 'sample' : null);
+  newCodes = lsGet('new_' + shopId, []);
+  pickQuery = ''; fetchNote = { text: '', err: false };
+  tracked = lsGet('tracked_' + shopId, {});
+  cmpCode = null;
+}
+function saveTracked() { lsSet('tracked_' + shopId, tracked); }
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const yen = n => n == null ? '—' : '¥' + Number(n).toLocaleString('ja-JP');
+let fetchNote = { text: '', err: false };
+let _toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(_toastTimer); _toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ═══════════ サンプルデータ（次の版で楽天APIに置き換える） ═══════════ */
+const SAMPLE_PRODUCTS = {
+  'yukaiya': [
+    { code: '10000001', name: '【サンプル】デスクマット クリア 60×120cm', price: 2980, genreId: 's101', genre: 'サンプル > 家具 > デスクマット', reviews: 412, rank: 8 },
+    { code: '10000002', name: '【サンプル】デスクマット 木目 45×90cm',   price: 2480, genreId: 's101', genre: 'サンプル > 家具 > デスクマット', reviews: 188, rank: 17 },
+    { code: '10000003', name: '【サンプル】チェアマット 床保護 90×120cm', price: 3980, genreId: 's102', genre: 'サンプル > 家具 > チェアマット', reviews: 96,  rank: 5 },
+    { code: '10000004', name: '【サンプル】キッチンマット 拭ける 180cm',  price: 3280, genreId: 's103', genre: 'サンプル > キッチン > キッチンマット', reviews: 254, rank: 12 },
+    { code: '10000005', name: '【サンプル】玄関マット 室内 洗える',       price: 1980, genreId: 's104', genre: 'サンプル > インテリア > 玄関マット', reviews: 31,  rank: 26 },
+    { code: '10000006', name: '【サンプル】テーブルマット 透明 両面非転写', price: 2780, genreId: 's101', genre: 'サンプル > 家具 > デスクマット', reviews: 67,  rank: null },
+  ],
+  'kai-ry': [
+    { code: '20000001', name: '【サンプル】収納ボックス 折りたたみ 3個組', price: 2580, genreId: 's201', genre: 'サンプル > 収納 > 収納ボックス', reviews: 143, rank: 9 },
+    { code: '20000002', name: '【サンプル】ハンガーラック スリム 幅60',    price: 4980, genreId: 's202', genre: 'サンプル > 収納 > ハンガーラック', reviews: 58,  rank: 21 },
+    { code: '20000003', name: '【サンプル】ランドリーバスケット 大容量',   price: 1880, genreId: 's203', genre: 'サンプル > 収納 > ランドリー用品', reviews: 22,  rank: 14 },
+    { code: '20000004', name: '【サンプル】衣装ケース 引き出し 4段',       price: 5480, genreId: 's201', genre: 'サンプル > 収納 > 収納ボックス', reviews: 9,   rank: null },
+  ],
+};
+const SAMPLE_OTHER_SHOPS = ['サンプル他店A', 'サンプル他店B', 'サンプル他店C', 'サンプル他店D', 'サンプル他店E', 'サンプル他店F'];
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; }
+
+// あるジャンルの1〜30位（サンプル）。自社商品は決まった順位に入れ、残りを他店で埋める
+function sampleRanking(genreId) {
+  const own = {};
+  for (const s of SHOPS) for (const p of (SAMPLE_PRODUCTS[s.id] || [])) {
+    if (p.genreId === genreId && p.rank) own[p.rank] = { rank: p.rank, itemCode: s.code + ':' + p.code, itemName: p.name, shopCode: s.code, shopName: s.name, price: p.price, reviews: p.reviews };
+  }
+  const list = [];
+  for (let r = 1; r <= 30; r++) {
+    if (own[r]) { list.push(own[r]); continue; }
+    const h = hash(genreId + ':' + r);
+    const si = h % SAMPLE_OTHER_SHOPS.length;
+    list.push({
+      rank: r, itemCode: 'sample-shop-' + 'abcdef'[si] + ':' + genreId + '-' + String(r).padStart(2, '0'),
+      itemName: '【サンプル】他店の商品 ' + genreId.toUpperCase() + '-' + String(r).padStart(2, '0'),
+      shopCode: 'sample-shop-' + 'abcdef'[si], shopName: SAMPLE_OTHER_SHOPS[si],
+      price: 1480 + (h % 40) * 100, reviews: (h >>> 4) % 900,
+    });
+  }
+  return list;
+}
+// 今の順位（サンプル）。デイリーは少しだけ違う数字にする
+function curRank(itemCode, base) {
+  if (base == null) return null;
+  if (period === 'daily') return Math.max(1, base + (hash(itemCode + 'd') % 5) - 2);
+  return base;
+}
+// 直近7回の順位（サンプル）。最後が今
+function rankHistory(itemCode, cur) {
+  if (cur == null) return Array(7).fill(null);
+  const a = [];
+  for (let i = 0; i < 6; i++) a.push(Math.max(1, cur + (hash(itemCode + period + i) % 9) - 4));
+  a.push(cur);
+  return a;
+}
+function historyLabels() {
+  const out = [], now = new Date();
+  for (let i = 6; i >= 0; i--) { const d = new Date(now.getTime() - i * 86400000); out.push((d.getMonth() + 1) + '/' + d.getDate()); }
+  return out;
+}
+
+/* ═══════════ 描画 ═══════════ */
+function renderAll() { renderBar(); renderShopSeg(); renderTabs(); renderMain(); }
+function renderBar() {
+  document.getElementById('sampleBar').innerHTML = source === 'api'
+    ? '🧪 商品は<b>楽天から取得した本物</b>です。順位の測定はまだ作っていないので、順位は「未測定」と出ます（捕捉・ライバルの選択はこのブラウザに保存されます）。'
+    : '🧪 いまは画面を確かめる版です。「サンプルで試す」の商品・順位は<b>サンプルの数字</b>です。「自社商品を取得」は楽天から本物の商品を取ります。';
+}
+const noRank = () => source === 'api' ? '未測定' : '圏外';
+const genreLabel = p => p.genre || genreNames[p.genreId] || (p.genreId ? 'ジャンルID ' + p.genreId : '—');
+
+function renderShopSeg() {
+  document.getElementById('shopSeg').innerHTML = SHOPS.map(s =>
+    `<button class="${s.id === shopId ? 'on' : ''}" data-shop="${esc(s.id)}" onclick="setShop('${esc(s.id)}')">${esc(s.name)}</button>`).join('');
+}
+function setShop(id) { shopId = id; lsSet('shop', id); loadShop(); pickFilter = 'all'; renderAll(); }
+
+const trackedCodes = () => Object.keys(tracked).filter(c => products.some(p => p.code === c));
+function renderTabs() {
+  const n = trackedCodes().length;
+  const defs = [
+    ['pick', '1', `商品を選ぶ (${products.length})`],
+    ['track', '2', `捕捉中 (${n})`],
+    ['compare', '3', '比較'],
+  ];
+  document.getElementById('tabs').innerHTML = defs.map(([id, step, label]) =>
+    `<button class="${tab === id ? 'on' : ''}" data-tab="${id}" onclick="setTab('${id}')"><span class="step">${step}</span>${esc(label)}</button>`).join('');
+}
+function setTab(id) { tab = id; renderTabs(); renderMain(); }
+
+function renderMain() {
+  const m = document.getElementById('main');
+  m.innerHTML = tab === 'pick' ? viewPick() : tab === 'track' ? viewTrack() : viewCompare();
+}
+
+/* ── 1. 商品を選ぶ ── */
+function pickBase() {
+  const q = pickQuery.trim().toLowerCase();
+  return q ? products.filter(p => (p.name + ' ' + p.code).toLowerCase().includes(q)) : products;
+}
+function pickRows() {
+  const base = pickBase();
+  if (pickFilter === 'tracked') return base.filter(p => tracked[p.code]);
+  if (pickFilter === 'untracked') return base.filter(p => !tracked[p.code]);
+  if (pickFilter === 'new') return base.filter(p => newCodes.includes(p.code));
+  return base;
+}
+function fmtTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso), z = n => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+function viewPick() {
+  const base = pickBase();
+  const nT = base.filter(p => tracked[p.code]).length, nN = base.filter(p => newCodes.includes(p.code)).length;
+  if (pickFilter === 'new' && !newCodes.length) pickFilter = 'all';
+  const f = (id, label, n) => `<button class="btn ${pickFilter === id ? 'on' : ''}" data-filter="${id}" onclick="setPickFilter('${id}')">${label} (${n})</button>`;
+  const last = source === 'api' ? lsGet('fetched_' + shopId, null) : null;
+  let h = `<div class="row">
+      <span class="label">🛒 自社商品:</span>
+      <button class="btn primary" id="btnFetch" onclick="fetchProducts()" ${_fetchBusy ? 'disabled' : ''}>${_fetchBusy ? '⏳ 取得中…' : (source === 'api' ? '自社商品を更新' : '自社商品を取得')}</button>
+      ${source !== 'api' ? '<button class="btn" id="btnSample" onclick="loadSample()">サンプルで試す</button>' : ''}
+      <span class="note">${last ? '最後の取得: ' + esc(fmtTime(last)) + '　' : ''}楽天から店の商品を取り出します。新しい商品は「更新」で足されます</span>
+    </div>
+    <div class="fetch-note ${fetchNote.err ? 'err' : ''}" id="fetchNote">${esc(fetchNote.text)}</div>`;
+  if (!products.length) return h + `<div class="empty" id="pickEmpty">まだ商品がありません。「自社商品を取得」を押してください。</div>`;
+  h += `<div class="row"><span class="label">🔎 表示:</span>${f('all', 'すべて', base.length)}${f('tracked', '捕捉中', nT)}${f('untracked', '未捕捉', base.length - nT)}${newCodes.length ? f('new', '新規', nN) : ''}
+    <input type="text" id="pickSearch" placeholder="商品名・番号でしぼる" value="${esc(pickQuery)}" oninput="setPickQuery(this.value)" style="width:220px;margin-left:8px"></div>`;
+  const rows = pickRows();
+  h += `<table id="pickTable"><thead><tr><th>商品管理番号</th><th>商品名</th><th>ジャンル</th><th class="num">価格</th><th class="num">レビュー</th><th class="num">今の順位</th><th></th></tr></thead><tbody>`;
+  h += rows.map(p => {
+    const on = !!tracked[p.code];
+    return `<tr data-code="${esc(p.code)}">
+      <td class="mono">${esc(p.code)}</td>
+      <td class="name">${esc(p.name)} ${newCodes.includes(p.code) ? '<span class="pill new">新規</span>' : ''} ${on ? '<span class="pill track">捕捉中</span>' : ''}</td>
+      <td class="sub">${esc(genreLabel(p))}</td>
+      <td class="num">${yen(p.price)}</td>
+      <td class="num">${p.reviews}</td>
+      <td class="num">${p.rank ? p.rank + '位' : '<span class="sub">' + noRank() + '</span>'}</td>
+      <td style="text-align:right;white-space:nowrap">${on
+        ? `<button class="btn small" onclick="untrack('${esc(p.code)}')">捕捉をやめる</button>`
+        : `<button class="btn small primary" onclick="track('${esc(p.code)}')">捕捉する</button>`}</td>
+    </tr>`;
+  }).join('');
+  h += `</tbody></table>`;
+  if (!rows.length) h += `<div class="empty">この条件の商品はありません。</div>`;
+  return h;
+}
+function setPickFilter(id) { pickFilter = id; renderMain(); }
+function setPickQuery(v) {
+  pickQuery = v; renderMain();
+  const el = document.getElementById('pickSearch');
+  if (el) { el.focus(); el.setSelectionRange(v.length, v.length); }
+}
+function setFetchNote(text, err) {
+  fetchNote = { text, err: !!err };
+  const el = document.getElementById('fetchNote');
+  if (el) { el.textContent = text; el.classList.toggle('err', !!err); }
+}
+function loadSample() {
+  products = JSON.parse(JSON.stringify(SAMPLE_PRODUCTS[shopId] || []));
+  source = 'sample'; newCodes = [];
+  lsSet('products_' + shopId, products); lsSet('source_' + shopId, 'sample'); lsSet('new_' + shopId, []);
+  fetchNote = { text: 'サンプルの商品を ' + products.length + ' 件入れました（本物ではありません）', err: false };
+  renderAll();
+}
+
+/* ═══════════ 楽天API（reviewcheck と同じ作り） ═══════════
+ *   ・版が突然廃止されるので、候補を順に試して通った版を覚える
+ *   ・1.2秒間隔。429 は5秒待って再試行、3回続いたら中断
+ *   ・sort=+itemPrice を付けてページの並びを安定させる（付けないと重複・取り漏れが出る）
+ *   ・失敗を黙って成功扱いにしない
+ */
+const RAKUTEN_APIS = {
+  search: { root: 'https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/', versions: ['20260701', '20260401', '20220601'] },
+  genre:  { root: 'https://openapi.rakuten.co.jp/ichibagt/api/IchibaGenre/Search/', versions: ['20260701', '20220601'] },
+};
+const SAFE_INTERVAL = 1200, MAX_RATE_LIMIT = 3;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const _apiVersion = lsGet('rakuten_api_versions', {});
+// キーは、この画面の設定 → 無ければ reviewcheck の設定（読むだけ・書き換えない）の順に探す
+function getKeys() {
+  const own = lsGet('rakuten_keys', {});
+  if (own && own.appId && own.accessKey) return { appId: own.appId, accessKey: own.accessKey, from: 'own' };
+  try {
+    const norm = v => String(v || '').replace(/[^0-9a-z]/gi, '').toLowerCase();
+    const list = JSON.parse(localStorage.getItem('reviewcheck_shops') || '[]');
+    const ok = x => x && x.appId && x.accessKey;
+    const s = list.find(x => ok(x) && norm(x.id) === norm(shopId)) || list.find(ok);
+    if (s) return { appId: s.appId, accessKey: s.accessKey, from: 'reviewcheck' };
+  } catch (e) {}
+  return null;
+}
+async function rakutenCall(apiName, keys, params) {
+  const api = RAKUTEN_APIS[apiName];
+  const auth = `applicationId=${encodeURIComponent(keys.appId)}&accessKey=${encodeURIComponent(keys.accessKey)}`;
+  const cur = api.versions.includes(_apiVersion[apiName]) ? _apiVersion[apiName] : api.versions[0];
+  const tried = [];
+  for (const v of [cur, ...api.versions.filter(x => x !== cur)]) {
+    let res;
+    try { res = await fetch(`${api.root}${v}?${auth}&${params}`); }
+    catch (e) { return { ok: false, status: 0, message: '通信エラー: ' + (e.message || e) }; }
+    if (res.ok) {
+      if (_apiVersion[apiName] !== v) { _apiVersion[apiName] = v; lsSet('rakuten_api_versions', _apiVersion); }
+      try { return { ok: true, data: await res.json() }; }
+      catch (e) { return { ok: false, status: res.status, message: '楽天の返事を読めませんでした' }; }
+    }
+    if (res.status === 429) return { ok: false, status: 429, message: '回数の上限(429)' };
+    let body = ''; try { body = (await res.text()).slice(0, 160); } catch (e) {}
+    tried.push(`版${v}: HTTP ${res.status} ${body}`);
+    if (res.status !== 400 && res.status !== 404) return { ok: false, status: res.status, message: tried.join(' / ') };
+    await sleep(400);
+  }
+  return { ok: false, status: 400, message: tried.join(' / ') };
+}
+// elements や sort が使えなくなっても止まらないよう、段階的に外して試す
+const PARAM_MODES = ['full', 'noElements', 'minimal'];
+let _paramMode = 'full';
+async function rakutenSearch(keys, build) {
+  let last = null;
+  for (const mode of [_paramMode, ...PARAM_MODES.filter(m => m !== _paramMode)]) {
+    const r = await rakutenCall('search', keys, build(mode));
+    if (r.ok) { _paramMode = mode; return r; }
+    last = r;
+    if (r.status !== 400 && r.status !== 404) break;
+  }
+  return last;
+}
+// 商品管理番号（URLに入る番号）を取り出す。アフィリエイト中継URLなら pc= の中身を見る
+function itemCodeFromApi(item) {
+  let url = item.itemUrl || '';
+  const pc = url.match(/[?&]pc=([^&]+)/);
+  if (pc) { try { url = decodeURIComponent(pc[1]); } catch (e) {} }
+  url = url.split('?')[0].split('#')[0];
+  const m = url.match(/item\.rakuten\.co\.jp\/[^\/]+\/([^\/]+)\/?$/);
+  let code = m ? m[1] : '';
+  if (!code) { const full = item.itemCode || ''; code = full.split(':')[1] || full; }
+  return (!code || /[?=%]/.test(code)) ? '' : code;
+}
+let _fetchBusy = false;
+async function fetchProducts() {
+  if (_fetchBusy) return;
+  const keys = getKeys();
+  if (!keys) { setFetchNote('楽天のキーがまだ入っていません。⚙ 設定 から入れてください（reviewcheck に設定済みのブラウザなら自動で使います）。', true); return; }
+  const myShop = shopId, sc = shopCode();
+  const wasApi = source === 'api' && products.length > 0;
+  const map = {}; if (wasApi) for (const p of products) map[p.code] = p;
+  const fresh = [];
+  let page = 1, hasMore = true, total = 0, got = 0, nUpd = 0, err = null, hits429 = 0;
+  _fetchBusy = true; renderMain();
+  setFetchNote('楽天から商品を取得中…（1.2秒間隔のため少し時間がかかります）');
+  while (hasMore) {
+    const r = await rakutenSearch(keys, m => `shopCode=${encodeURIComponent(sc)}&hits=30&page=${page}&format=json`
+      + (m === 'minimal' ? '' : '&sort=%2BitemPrice')
+      + (m === 'full' ? '&elements=itemName,itemCode,itemUrl,itemPrice,reviewCount,reviewAverage,genreId' : ''));
+    if (shopId !== myShop) { _fetchBusy = false; renderMain(); return; }   // 途中でショップを切り替えたら結果を捨てる
+    if (!r.ok && r.status === 429) {
+      if (++hits429 >= MAX_RATE_LIMIT) { err = '楽天の回数制限(429)が続いたので中断しました'; break; }
+      setFetchNote(`楽天の回数制限のため5秒待っています… (${hits429}/${MAX_RATE_LIMIT})`);
+      await sleep(5000); continue;
+    }
+    if (!r.ok) { err = r.message || ('HTTP ' + r.status); break; }
+    const items = r.data.Items || r.data.items || [];
+    total = r.data.count || total;
+    if (!items.length) break;
+    for (const w of items) {
+      const item = (w && w.Item) || w; if (!item) continue;
+      const code = itemCodeFromApi(item); if (!code) continue;
+      const rec = { code, name: item.itemName || '', price: item.itemPrice == null ? null : item.itemPrice, reviews: item.reviewCount || 0,
+        genreId: item.genreId == null ? '' : String(item.genreId), itemUrl: `https://item.rakuten.co.jp/${sc}/${code}/`, rank: null };
+      if (map[code]) { Object.assign(map[code], rec); nUpd++; } else { map[code] = rec; fresh.push(code); }
+    }
+    got += items.length;
+    setFetchNote(`楽天から商品を取得中… (${got}/${total || '?'}件)`);
+    hasMore = items.length === 30 && (r.data.pageCount ? page < r.data.pageCount : true);
+    page++;
+    if (hasMore) await sleep(SAFE_INTERVAL);
+  }
+  _fetchBusy = false;
+  if (!got) {   // 1件も取れなかったら、今ある商品には手を付けない
+    setFetchNote('取得できませんでした: ' + (err || '商品が0件でした（店舗コードを確かめてください）'), true);
+    renderMain(); return;
+  }
+  if (!wasApi) { tracked = {}; saveTracked(); }          // サンプルの捕捉は本物に持ち越さない
+  products = Object.values(map).sort((a, b) => b.code.localeCompare(a.code, 'ja', { numeric: true }));
+  source = 'api'; newCodes = wasApi ? fresh : [];
+  lsSet('products_' + myShop, products); lsSet('source_' + myShop, 'api'); lsSet('new_' + myShop, newCodes);
+  lsSet('fetched_' + myShop, new Date().toISOString());
+  fetchNote = err
+    ? { text: `途中で止まりました（${got}件まで取得）: ${err}`, err: true }
+    : { text: `取得しました：新規 ${fresh.length}件 / 更新 ${nUpd}件（全 ${products.length}件）`, err: false };
+  renderAll();
+}
+// ジャンルの名前（A > B > C）。捕捉した商品の分だけ調べて控える。読めなければ「ジャンルID」のまま
+let genreNames = lsGet('genre_names', {});
+const _genreBusy = {};
+async function ensureGenreName(genreId) {
+  if (!genreId || genreNames[genreId] || _genreBusy[genreId]) return;
+  const keys = getKeys(); if (!keys) return;
+  _genreBusy[genreId] = true;
+  const r = await rakutenCall('genre', keys, `genreId=${encodeURIComponent(genreId)}&format=json`);
+  delete _genreBusy[genreId];
+  if (!r.ok) return;
+  const nm = x => x && (x.genreName || (x.parent && x.parent.genreName) || (x.current && x.current.genreName));
+  const cur = Array.isArray(r.data.current) ? r.data.current[0] : r.data.current;
+  const names = [...(r.data.parents || []).map(nm), nm(cur)].filter(Boolean);
+  if (!names.length) return;
+  genreNames[genreId] = names.join(' > '); lsSet('genre_names', genreNames);
+  if (!document.querySelector('.overlay.show') && document.activeElement.tagName !== 'INPUT') renderMain();
+}
+function track(code) {
+  if (!tracked[code]) tracked[code] = { rivals: [] };
+  saveTracked(); renderTabs(); renderMain();
+  const p = products.find(x => x.code === code);
+  if (source === 'api' && p) ensureGenreName(p.genreId);
+}
+function untrack(code) {
+  delete tracked[code];
+  if (cmpCode === code) cmpCode = null;
+  saveTracked(); renderTabs(); renderMain();
+}
+
+/* ── 2. 捕捉中 ── */
+function viewTrack() {
+  const list = products.filter(p => tracked[p.code]);
+  let h = `<div class="row"><span class="label">🎯 捕捉中:</span><span class="sub">商品ごとに、順位を比べたいライバルを選びます</span>
+    <span class="note">ライバルは同じジャンルのランキングから選ぶか、商品ページのURLで足せます</span></div>`;
+  if (!list.length) return h + `<div class="empty" id="trackEmpty">捕捉中の商品はありません。「1 商品を選ぶ」で「捕捉する」を押してください。</div>`;
+  h += `<table id="trackTable"><thead><tr><th>商品</th><th>ジャンル</th><th class="num">今の順位</th><th>ライバル</th><th></th></tr></thead><tbody>`;
+  h += list.map(p => {
+    const rv = tracked[p.code].rivals || [];
+    const r = curRank(shopCode() + ':' + p.code, p.rank);
+    return `<tr data-code="${esc(p.code)}">
+      <td class="name">${esc(p.name)}<div class="sub mono">${esc(p.code)}</div></td>
+      <td class="sub">${esc(genreLabel(p))}</td>
+      <td class="num">${r ? r + '位' : '<span class="sub">' + noRank() + '</span>'}</td>
+      <td>${rv.length ? `<span class="pill track">${rv.length}件</span> <span class="sub">${esc(rv.slice(0, 2).map(x => x.shopName).join('、'))}${rv.length > 2 ? ' ほか' : ''}</span>` : '<span class="pill none">未選択</span>'}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn small primary" onclick="openRivals('${esc(p.code)}')">ライバルを選ぶ</button>
+        <button class="btn small" onclick="goCompare('${esc(p.code)}')">比較を見る</button>
+        <button class="btn small" onclick="untrack('${esc(p.code)}')">捕捉をやめる</button>
+      </td></tr>`;
+  }).join('');
+  return h + `</tbody></table>`;
+}
+const shopCode = () => SHOPS.find(s => s.id === shopId).code;
+function goCompare(code) { cmpCode = code; setTab('compare'); }
+
+/* ── ライバルを選ぶ ── */
+function openRivals(code) {
+  rivalFor = code; rivalQuery = '';
+  renderRivalModal();
+  document.getElementById('rivalOverlay').classList.add('show');
+}
+function closeRivals() {
+  document.getElementById('rivalOverlay').classList.remove('show');
+  rivalFor = null; renderTabs(); renderMain();
+}
+function overlayDown(ev, id) {
+  if (ev.target.id !== id) return;
+  if (id === 'rivalOverlay') closeRivals(); else closeSettings();
+}
+function renderRivalModal() {
+  const p = products.find(x => x.code === rivalFor);
+  if (!p || !tracked[p.code]) return;
+  const rv = tracked[p.code].rivals;
+  const isRival = ic => rv.some(x => x.itemCode === ic);
+  const q = rivalQuery.trim().toLowerCase();
+  const all = source === 'api' ? [] : sampleRanking(p.genreId);
+  const rows = q ? all.filter(x => (x.itemName + ' ' + x.shopName).toLowerCase().includes(q)) : all;
+  const byUrl = rv.filter(x => x.byUrl);
+  let h = `<button class="btn small close" id="rivalClose" onclick="closeRivals()">閉じる</button>
+    <h2>ライバルを選ぶ</h2>
+    <div class="sub">${esc(p.name)}　／　${esc(genreLabel(p))}　／　選択中 <b id="rivalCount">${rv.length}</b> 件</div>
+    <div class="row" style="margin-top:12px">
+      <span class="label">🔗 URLで足す:</span>
+      <input type="text" id="rivalUrl" placeholder="https://item.rakuten.co.jp/店舗/商品/" style="flex:1">
+      <button class="btn" onclick="addRivalByUrl()">追加</button>
+    </div>`;
+  if (byUrl.length) h += `<div class="row"><span class="label"></span>${byUrl.map(x =>
+    `<span class="pill track">${esc(x.itemCode)}</span><button class="btn small" onclick="toggleRival('${esc(x.itemCode)}')">外す</button>`).join(' ')}</div>`;
+  if (source === 'api') {
+    document.getElementById('rivalModal').innerHTML = h + `<div class="row"><span class="label">🏆 ランキング:</span><span class="sub" id="rivalRankingNote">同じジャンルのランキングから選ぶ機能は、順位の測定と一緒に次の版で作ります。いまは上の「URLで足す」を使ってください。</span></div>`;
+    return;
+  }
+  h += `<div class="row">
+      <span class="label">🏆 ランキング:</span>
+      <input type="text" id="rivalSearch" placeholder="商品名・店名でしぼる" value="${esc(rivalQuery)}" oninput="setRivalQuery(this.value)" style="width:240px">
+      <span class="note">同じジャンルの1〜30位（${rows.length}件表示）</span>
+    </div>
+    <table id="rivalTable"><thead><tr><th class="num">順位</th><th>商品名</th><th>店</th><th class="num">価格</th><th class="num">レビュー</th><th></th></tr></thead><tbody>`;
+  h += rows.map(x => {
+    const own = OWN_CODES.includes(x.shopCode);
+    const me = x.itemCode === shopCode() + ':' + p.code;
+    const on = isRival(x.itemCode);
+    return `<tr data-item="${esc(x.itemCode)}" class="${me ? 'selfrow' : ''}">
+      <td class="num">${x.rank}位</td>
+      <td class="name">${esc(x.itemName)} ${me ? '<span class="pill self">この商品</span>' : ''}</td>
+      <td class="sub">${esc(x.shopName)}</td>
+      <td class="num">${yen(x.price)}</td>
+      <td class="num">${x.reviews}</td>
+      <td style="text-align:right;white-space:nowrap">${own ? '<span class="sub">自社</span>'
+        : on ? `<button class="btn small on" onclick="toggleRival('${esc(x.itemCode)}')">✓ ライバル中</button>`
+             : `<button class="btn small" onclick="toggleRival('${esc(x.itemCode)}')">ライバルにする</button>`}</td>
+    </tr>`;
+  }).join('');
+  h += `</tbody></table>`;
+  if (!rows.length) h += `<div class="empty">当てはまる商品がありません。</div>`;
+  document.getElementById('rivalModal').innerHTML = h;
+}
+function setRivalQuery(v) {
+  rivalQuery = v; renderRivalModal();
+  const el = document.getElementById('rivalSearch');
+  if (el) { el.focus(); el.setSelectionRange(v.length, v.length); }
+}
+function toggleRival(itemCode) {
+  const t = tracked[rivalFor]; if (!t) return;
+  const i = t.rivals.findIndex(x => x.itemCode === itemCode);
+  if (i >= 0) t.rivals.splice(i, 1);
+  else {
+    const p = products.find(x => x.code === rivalFor);
+    const x = source === 'api' ? null : sampleRanking(p.genreId).find(r => r.itemCode === itemCode);
+    if (!x) return;
+    t.rivals.push({ itemCode: x.itemCode, name: x.itemName, shopCode: x.shopCode, shopName: x.shopName });
+  }
+  saveTracked(); renderRivalModal();
+}
+// https://item.rakuten.co.jp/{店舗}/{商品}/ から 店舗 と 商品 を取り出す
+function parseRakutenUrl(u) {
+  const m = String(u || '').trim().match(/^https?:\/\/item\.rakuten\.co\.jp\/([^\/?#]+)\/([^\/?#]+)/i);
+  return m ? { shopCode: m[1].toLowerCase(), itemUrl: m[2] } : null;
+}
+function addRivalByUrl() {
+  const t = tracked[rivalFor]; if (!t) return;
+  const el = document.getElementById('rivalUrl');
+  const r = parseRakutenUrl(el.value);
+  if (!r) { toast('楽天の商品ページのURLを入れてください（https://item.rakuten.co.jp/店舗/商品/）'); return; }
+  if (OWN_CODES.includes(r.shopCode)) { toast('自社の商品はライバルにできません'); return; }
+  const itemCode = r.shopCode + ':' + r.itemUrl;
+  if (t.rivals.some(x => x.itemCode === itemCode)) { toast('すでにライバルに入っています'); return; }
+  t.rivals.push({ itemCode, name: '（URLで追加：商品名は測ったときに入ります）', shopCode: r.shopCode, shopName: r.shopCode, byUrl: true });
+  saveTracked(); renderRivalModal();
+  toast('ライバルに追加しました');
+}
+
+/* ── 3. 比較 ── */
+function setPeriod(v) { period = v; lsSet('period', v); renderMain(); }
+function setCmp(code) { cmpCode = code; renderMain(); }
+function measureNow() { toast(source === 'api' ? '順位の測定はまだ作っていません（次の版で作ります）' : '順位の測定はまだ作っていません（いまはサンプルの数字です）'); }
+function spark(hist) {
+  const pts = hist.map((v, i) => [i, v]).filter(x => x[1] != null);
+  if (pts.length < 2) return '<span class="sub">—</span>';
+  const min = Math.min(...pts.map(p => p[1])), max = Math.max(...pts.map(p => p[1])), W = 84, H = 22;
+  const xy = pts.map(([i, v]) => (3 + i * (W - 6) / 6).toFixed(1) + ',' + (3 + (max === min ? .5 : (v - min) / (max - min)) * (H - 6)).toFixed(1)).join(' ');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${xy}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function cmpData(p) {
+  const selfCode = shopCode() + ':' + p.code;
+  const ranking = source === 'api' ? [] : sampleRanking(p.genreId);
+  const selfRank = curRank(selfCode, p.rank);
+  const rows = [{ self: true, itemCode: selfCode, name: p.name, shopName: SHOPS.find(s => s.id === shopId).name, price: p.price, reviews: p.reviews, rank: selfRank }];
+  for (const x of (tracked[p.code].rivals || [])) {
+    const r = ranking.find(y => y.itemCode === x.itemCode);
+    rows.push({ self: false, itemCode: x.itemCode, name: x.name, shopName: x.shopName, price: r ? r.price : null, reviews: r ? r.reviews : null, rank: r ? curRank(x.itemCode, r.rank) : null });
+  }
+  for (const r of rows) { r.hist = rankHistory(r.itemCode, r.rank); r.prev = r.hist[5]; }
+  rows.sort((a, b) => (a.rank == null ? 9999 : a.rank) - (b.rank == null ? 9999 : b.rank) || (b.self ? 1 : 0) - (a.self ? 1 : 0));
+  // 自社が上なら「勝ち」。どちらかが圏外なら、順位がある方が上
+  for (const r of rows) {
+    if (r.self) continue;
+    if (r.rank == null && selfRank == null) r.result = 'none';
+    else if (r.rank == null) r.result = 'win';
+    else if (selfRank == null) r.result = 'lose';
+    else r.result = selfRank < r.rank ? 'win' : 'lose';
+    r.diff = (r.rank != null && selfRank != null) ? r.rank - selfRank : null;
+  }
+  return { rows, selfRank };
+}
+function viewCompare() {
+  const list = products.filter(p => tracked[p.code]);
+  if (!list.length) return `<div class="empty" id="cmpEmpty">比較する商品がありません。「1 商品を選ぶ」で捕捉し、「2 捕捉中」でライバルを選んでください。</div>`;
+  if (!cmpCode || !list.some(p => p.code === cmpCode)) cmpCode = list[0].code;
+  const p = list.find(x => x.code === cmpCode);
+  const { rows, selfRank } = cmpData(p);
+  const rivals = rows.filter(r => !r.self);
+  const win = rivals.filter(r => r.result === 'win').length, lose = rivals.filter(r => r.result === 'lose').length;
+  const labels = historyLabels();
+
+  let side = `<div class="cmp-list" id="cmpList">` + list.map(x => {
+    const d = cmpData(x), rv = d.rows.filter(r => !r.self), l = rv.filter(r => r.result === 'lose').length;
+    return `<button class="${x.code === cmpCode ? 'on' : ''}" data-code="${esc(x.code)}" onclick="setCmp('${esc(x.code)}')">
+      <div>${esc(x.name)}</div>
+      <div class="sub">${d.selfRank ? d.selfRank + '位' : noRank()}　ライバル${rv.length}件${rv.length && source !== 'api' ? '（負け' + l + '）' : ''}</div></button>`;
+  }).join('') + `</div>`;
+
+  let h = `<div class="cmp-head"><div>
+      <h2>${esc(p.name)}</h2><div class="sub">${esc(genreLabel(p))}</div></div>
+      <div class="spacer"></div>
+      <div class="seg" id="periodSeg">
+        <button class="${period === 'realtime' ? 'on' : ''}" data-period="realtime" onclick="setPeriod('realtime')">リアルタイム</button>
+        <button class="${period === 'daily' ? 'on' : ''}" data-period="daily" onclick="setPeriod('daily')">デイリー</button>
+      </div>
+      <button class="btn primary" onclick="measureNow()">今すぐ測る</button>
+    </div>
+    <div class="summary" id="cmpSummary">
+      <span>自社 <span class="rank">${selfRank ? selfRank + '<small>位</small>' : noRank()}</span></span>
+      <span class="sub">／ ライバル ${rivals.length}件</span>
+      ${rivals.length && source !== 'api' ? `<span class="pill win">勝ち ${win}</span><span class="pill lose">負け ${lose}</span>` : ''}
+      <button class="btn small" onclick="openRivals('${esc(p.code)}')">ライバルを選ぶ</button>
+    </div>`;
+  if (!rivals.length) h += `<div class="sub" style="margin-bottom:8px">ライバルがまだ選ばれていません。「ライバルを選ぶ」から足してください。</div>`;
+  h += `<div class="scroll-x"><table id="cmpTable"><thead><tr><th class="num">今の順位</th><th class="num">前回から</th><th>自社と比べて</th><th>商品 / 店</th><th class="num">価格</th><th class="num">レビュー</th><th>推移</th>${labels.map(l => `<th class="num hist">${l}</th>`).join('')}</tr></thead><tbody>`;
+  h += rows.map(r => {
+    let mv = '<span class="flat">—</span>';
+    if (r.rank != null && r.prev != null) { const d = r.prev - r.rank; mv = d > 0 ? `<span class="up">▲${d}</span>` : d < 0 ? `<span class="down">▼${-d}</span>` : '<span class="flat">→</span>'; }
+    let vs = '<span class="pill self">自社</span>';
+    if (!r.self) vs = r.result === 'win' ? `<span class="pill win">勝ち</span> <span class="sub">${r.diff != null ? r.diff + '位差' : '相手が圏外'}</span>`
+      : r.result === 'lose' ? `<span class="pill lose">負け</span> <span class="sub">${r.diff != null ? (-r.diff) + '位差' : '自社が圏外'}</span>`
+      : `<span class="pill none">${source === 'api' ? '未測定' : 'どちらも圏外'}</span>`;
+    return `<tr class="${r.self ? 'selfrow' : ''}" data-item="${esc(r.itemCode)}">
+      <td class="num"><span class="rank">${r.rank != null ? r.rank + '<small>位</small>' : '<span class="sub" style="font-size:13px">' + noRank() + '</span>'}</span></td>
+      <td class="num">${mv}</td>
+      <td style="white-space:nowrap">${vs}</td>
+      <td class="name">${esc(r.name)}<div class="sub">${esc(r.shopName)}</div></td>
+      <td class="num">${yen(r.price)}</td>
+      <td class="num">${r.reviews == null ? '—' : r.reviews}</td>
+      <td style="color:${r.self ? 'var(--main)' : 'var(--sub)'}">${spark(r.hist)}</td>
+      ${r.hist.map(v => `<td class="num sub hist">${v == null ? '—' : v}</td>`).join('')}
+    </tr>`;
+  }).join('');
+  h += `</tbody></table></div>`;
+  return `<div class="cmp-wrap"><div>${side}</div><div>${h}</div></div>`;
+}
+
+/* ── 設定 ── */
+function openSettings() {
+  const k = lsGet('rakuten_keys', { appId: '', accessKey: '' });
+  let hasPat = false; try { hasPat = !!localStorage.getItem('github_pat'); } catch (e) {}
+  document.getElementById('settingsModal').innerHTML = `
+    <button class="btn small close" onclick="closeSettings()">閉じる</button>
+    <h2>設定</h2>
+    <div class="sub">このブラウザの中だけに保存されます。空のままなら、reviewcheck に入れてある楽天のキーを使います。</div>
+    <div class="field"><label>いま使われるキー</label><div id="keyState">${(() => { const g = getKeys(); return !g ? '未設定' : g.from === 'own' ? '✓ この画面に入れたキー' : '✓ reviewcheck の設定を使用（入力は不要です）'; })()}</div></div>
+    <div class="field"><label>楽天 applicationId</label><input type="text" id="setAppId" autocomplete="off" value="${esc(k.appId)}"></div>
+    <div class="field"><label>楽天 accessKey</label><input type="password" id="setAccessKey" autocomplete="off" value="${esc(k.accessKey)}"></div>
+    <div class="field"><label>GitHub トークン（reviewcheck と共通）</label><div id="patState">${hasPat ? '✓ 設定済み' : '未設定（データをGitHubに保存する版になったら使います）'}</div></div>
+    <div style="text-align:right"><button class="btn primary" onclick="saveSettings()">保存して閉じる</button></div>`;
+  document.getElementById('settingsOverlay').classList.add('show');
+}
+function closeSettings() { document.getElementById('settingsOverlay').classList.remove('show'); }
+function saveSettings() {
+  lsSet('rakuten_keys', { appId: document.getElementById('setAppId').value.trim(), accessKey: document.getElementById('setAccessKey').value.trim() });
+  closeSettings(); toast('設定を保存しました');
+}
+
+loadShop();
+renderAll();
+</script>
+</body>
+</html>
